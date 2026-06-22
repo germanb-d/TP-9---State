@@ -4,86 +4,92 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class OrdenDeCompra {
-    static final String MSG_ERROR_PREPARACION = "La orden solo puede pasar a preparacion desde iniciada";
-    static final String MSG_ERROR_SIN_PRODUCTOS = "La orden debe tener al menos un producto";
-    static final String MSG_ERROR_ENVIAR = "La orden solo puede enviarse desde en preparacion";
-    static final String MSG_ERROR_CANCELAR = "La orden no puede cancelarse en este estado";
-    static final String MSG_ERROR_AGREGAR_PRODUCTO = "No se pueden agregar productos en este estado";
+
+    public static final String MSG_ERROR_PREPARACION = "La orden solo puede pasar a preparacion desde iniciada";
+
+    public static final String MSG_ERROR_SIN_PRODUCTOS = "La orden debe tener al menos un producto";
+
+    public static final String MSG_ERROR_ENVIAR = "La orden solo puede enviarse desde en preparacion";
+
+    public static final String MSG_ERROR_CANCELAR = "La orden no puede cancelarse en este estado";
+
+    public static final String MSG_ERROR_AGREGAR_PRODUCTO = "No se pueden agregar productos en este estado";
+
     private Estado estado;
+    private EstadoOrden comportamiento;
+
     private List<Producto> productos;
     private double monto;
     private String numeroSeguimiento;
 
     public OrdenDeCompra() {
         this.estado = Estado.INICIADA;
+        this.comportamiento = new EstadoIniciada();
+
         this.productos = new ArrayList<>();
         this.monto = 0;
         this.numeroSeguimiento = null;
     }
 
     public void agregarProducto(Producto producto) {
-        if (this.estado != Estado.INICIADA) {
-            throw new IllegalStateException(MSG_ERROR_AGREGAR_PRODUCTO);
-        }
-        this.productos.add(producto);
+        comportamiento.agregarProducto(this, producto);
     }
 
     public void confirmarCompra() {
-        if (this.estado != Estado.INICIADA) {
-            throw new IllegalStateException(MSG_ERROR_PREPARACION);
-        }
-
-        if (this.productos.isEmpty()) {
-            throw new IllegalStateException(MSG_ERROR_SIN_PRODUCTOS);
-        }
-
-        this.estado = Estado.EN_PREPARACION;
-        this.monto = calcularMonto();
+        comportamiento.confirmarCompra(this);
     }
 
     public void enviar() {
-        if (this.estado != Estado.EN_PREPARACION) {
-            throw new IllegalStateException(MSG_ERROR_ENVIAR);
-        }
-        this.estado = Estado.ENVIADA;
-        this.numeroSeguimiento = generarNumeroSeguimiento();
+        comportamiento.enviar(this);
     }
 
     public void cancelar() {
-        if (this.estado != Estado.INICIADA && this.estado != Estado.EN_PREPARACION) {
-            throw new IllegalStateException(MSG_ERROR_CANCELAR);
-        }
-        this.estado = Estado.CANCELADA;
+        comportamiento.cancelar(this);
     }
 
     public Estado estado() {
-        return this.estado;
+        return estado;
     }
 
     public double monto() {
-        return this.monto;
+        return monto;
     }
 
     public String numeroSeguimiento() {
-        return this.numeroSeguimiento;
+        return numeroSeguimiento;
     }
 
     public List<Producto> productos() {
-        return new ArrayList<>(this.productos);
+        return new ArrayList<>(productos);
     }
 
-    private double calcularMonto() {
-        return this.productos.stream().mapToDouble(Producto::precio).sum();
+    protected void cambiarEstado(Estado estado, EstadoOrden comportamiento) {
+
+        this.estado = estado;
+        this.comportamiento = comportamiento;
     }
 
-    private String generarNumeroSeguimiento() {
+    protected double calcularMonto() {
+        return productos.stream().mapToDouble(Producto::precio).sum();
+    }
+
+    protected String generarNumeroSeguimiento() {
         return "SEG-" + System.currentTimeMillis();
     }
 
+    protected List<Producto> getProductosInternos() {
+        return productos;
+    }
+
+    protected void setMonto(double monto) {
+        this.monto = monto;
+    }
+
+    protected void setNumeroSeguimiento(String numeroSeguimiento) {
+        this.numeroSeguimiento = numeroSeguimiento;
+    }
+
     public enum Estado {
-        INICIADA,
-        EN_PREPARACION,
-        ENVIADA,
-        CANCELADA
+        INICIADA, EN_PREPARACION, ENVIADA, CANCELADA
     }
 }
